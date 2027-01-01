@@ -12,32 +12,40 @@ const expectedWidths: Record<imgResolution, number> = {
 };
 
 export const useYoutubeThumbnail = (
-  videoId: string,
+  videoId: string | null,
   vi: string,
   format: string,
   imageRes: imgResolution = "maxresdefault"
 ) => {
-  const [url, setUrl] = useState("");
+  const [result, setResult] = useState<{ source: string; url: string }>();
+  const testUrl =
+    videoId === null
+      ? null
+      : `https://img.youtube.com/${vi}/${videoId}/${imageRes}.${format}`;
 
   useEffect(() => {
-    const testUrl = `https://img.youtube.com/${vi}/${videoId}/${imageRes}.${format}`;
+    if (!testUrl) {
+      return;
+    }
     const fallbackUrl = `https://img.youtube.com/${vi}/${videoId}/hqdefault.${format}`;
 
     const expectedWidth = expectedWidths[imageRes];
 
     const img = new Image();
-    img.onload = () => {
-      if (img.width < expectedWidth) {
-        setUrl(fallbackUrl);
-      } else {
-        setUrl(testUrl);
-      }
-    };
-    img.onerror = () => setUrl(fallbackUrl);
+    img.onload = () =>
+      setResult({
+        source: testUrl,
+        url: img.width < expectedWidth ? fallbackUrl : testUrl,
+      });
+    img.onerror = () => setResult({ source: testUrl, url: fallbackUrl });
     img.src = testUrl;
-  }, [videoId, vi, format, imageRes]);
+    return () => {
+      img.onload = null;
+      img.onerror = null;
+    };
+  }, [testUrl, videoId, vi, format, imageRes]);
 
-  return url;
+  return result?.source === testUrl ? result.url : null;
 };
 
 export default useYoutubeThumbnail;

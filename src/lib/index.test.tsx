@@ -74,6 +74,46 @@ describe("LiteYouTubeEmbed", () => {
     }
   });
 
+  test("switches poster resolution without remounting the player", () => {
+    const { container, rerender } = render(
+      <LiteYouTubeEmbed {...defaultProps} poster="hqdefault" />
+    );
+    const player = container.querySelector("article");
+    rerender(<LiteYouTubeEmbed {...defaultProps} poster="maxresdefault" />);
+    expect(player?.style.backgroundImage).toContain("maxresdefault.jpg");
+
+    rerender(<LiteYouTubeEmbed {...defaultProps} poster="hqdefault" />);
+    expect(container.querySelector("article")).toBe(player);
+    expect(player?.style.backgroundImage).toContain("hqdefault.jpg");
+  });
+
+  test("only probes a dynamic poster and stops when a thumbnail is supplied", () => {
+    const probe = vi.spyOn(HTMLImageElement.prototype, "src", "set");
+    const props = { ...defaultProps, poster: "maxresdefault" as const };
+    const thumbnail = "https://example.com/poster.jpg";
+    try {
+      const { container, rerender } = render(
+        <LiteYouTubeEmbed {...props} playlist />
+      );
+      expect(probe).not.toHaveBeenCalled();
+      rerender(<LiteYouTubeEmbed {...props} />);
+      expect(probe).toHaveBeenCalledTimes(1);
+
+      const image = probe.mock.contexts[0];
+      fireEvent.error(image);
+      const player = container.querySelector("article");
+      expect(player?.style.backgroundImage).toContain("hqdefault.jpg");
+
+      rerender(<LiteYouTubeEmbed {...props} thumbnail={thumbnail} />);
+      expect(image.onload).toBeNull();
+      expect(image.onerror).toBeNull();
+      expect(probe).toHaveBeenCalledTimes(1);
+      expect(player?.style.backgroundImage).toContain(thumbnail);
+    } finally {
+      probe.mockRestore();
+    }
+  });
+
   test("renders with custom poster resolution", () => {
     const customProps = {
       ...defaultProps,
