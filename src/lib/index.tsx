@@ -384,15 +384,18 @@ function LiteYouTubeEmbedComponent(
     [props.playlist, ytUrl, videoId, iframeParams]
   );
 
-  const useDynamicThumbnail =
+  const shouldProbeThumbnail =
     !props.thumbnail && !props.playlist && posterImp === "maxresdefault";
 
   const format = props.webp ? "webp" : "jpg";
   const vi = props.webp ? "vi_webp" : "vi";
 
-  const dynamicThumbnailUrl = useDynamicThumbnail
-    ? useYoutubeThumbnail(props.id, vi, format, posterImp)
-    : null;
+  const dynamicThumbnailUrl = useYoutubeThumbnail(
+    shouldProbeThumbnail ? props.id : null,
+    vi,
+    format,
+    posterImp
+  );
 
   const posterUrl = React.useMemo(
     () =>
